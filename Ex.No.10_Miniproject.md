@@ -1,71 +1,200 @@
-# Ex.No: 10  Implementation of 2D/3D game - Escape from the Falling Object Game
-### DATE:                                                                            
-### REGISTER NUMBER :212225240085
-### AIM: 
-To develop a Escape from the Falling Object Game in Unity 
-### Algorithm:
+Ex.No: 10  Implementation of 2D/3D game - Flappy Bird
+REGISTER NUMBER : 212225240085
+AIM:
+To develop a 2D arcade game (Flappy Bird) in Unity using C# scripts for player physics, procedural obstacle spawning, collision detection, and UI score management.
+
+Algorithm:
+
+1. Start Unity and create a new 2D Core project, importing the bird and pipe sprites into the Assets folder.
+2. Create the Bird GameObject with a Sprite Renderer, Rigidbody2D (for gravity), and CircleCollider2D, and attach the BirdScript to apply upward velocity when the Space key is pressed.
+3. Build a Pipe Prefab consisting of top and bottom pipe obstacles with BoxCollider2D components and a central trigger zone (PipeMiddle) with PipeMiddleScript to detect successful passes.
+4. Attach PipeMoveScript to the pipe prefab to move pipes continuously from right to left and destroy them once they cross the off-screen dead zone.
+5. Create a Pipe Spawner GameObject with PipeSpawnScript to instantiate new pipe prefabs at fixed time intervals with randomized vertical height offsets.
+6. Set up the UI Canvas with a Score Text element and a Game Over panel, linking them to a Logic Manager GameObject tagged "Logic" containing LogicScript.
+7. Trigger gameOver() upon bird collision with any pipe and provide a restart button linked to restartGame() to reload the active scene.
+
+
+Program:
+1. BirdScript.cs
 ```
-1. Create a new Unity project.
-2. Add a Player GameObject to the scene.
-3. Add a FallingObject GameObject to the scene.
-4. Attach the PlayerController script to the Player GameObject.
-5. Attach the FallingObject script to the FallingObject GameObject.
-6. Set the Player GameObject's tag and add a Collider2D (if needed).
-7. Set the Ground GameObject with tag "Ground" and add a Collider2D with IsTrigger enabled.
-8. In the PlayerController script, read horizontal input and move the player each frame (in Update).
-9. In the FallingObject script, move the object downwards each frame and check for collision with the ground using OnTriggerEnter2D.
-10. If the falling object collides with the ground, destroy the player object.
-```
-### Program:
-#### FallingObject.cs
-```
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
-public class FallingObject : MonoBehaviour
+public class BirdScript : MonoBehaviour
 {
-    public float fallSpeed = 1f;
+    public Rigidbody2D myRigidbody;
+    public float flapStrength;
+    public LogicScript logic;
+    public bool birdIsAlive = true;
 
-    void Update()
+    // Start is called before the first frame update
+    void Start()
     {
-        transform.position += new Vector3(0, -fallSpeed * Time.deltaTime, 0);
+        logic = GameObject.FindGameObjectWithTag("Logic").GetComponent<LogicScript>();
     }
 
-    void OnTriggerEnter2D(Collider2D other)
+    // Update is called once per frame
+    void Update()
     {
-        if (other.gameObject.CompareTag("Ground"))
+        if (Input.GetKeyDown(KeyCode.Space) && birdIsAlive)
         {
-            Destroy(gameObject); // Destroy the object when it hits the ground
+            myRigidbody.velocity = Vector2.up * flapStrength;
+        }
+    }
+
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        logic.gameOver();
+        birdIsAlive = false;
+    }
+}
+
+```
+PipeMoveScript.cs
+```
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class PipeMoveScript : MonoBehaviour
+{
+    public float moveSpeed = 5;
+    public float deadZone = -45;
+
+    // Start is called before the first frame update
+    void Start()
+    {
+        
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        if (transform.position.x > deadZone)
+        {
+            Destroy(gameObject);
         }
     }
 }
 
 ```
-#### PlayerController.cs
-```
 
+PipeSpawnScript.cs
+```
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
-public class PlayerController : MonoBehaviour
+public class PipeSpawnScript : MonoBehaviour
 {
-    public float speed = 5f;
+    public GameObject pipe;
+    public float spawnRate = 2;
+    private float timer = 0;
+    public float heightOffset = 10;
 
+    // Start is called before the first frame update
+    void Start()
+    {
+        spawnPipe();
+    }
+
+    // Update is called once per frame
     void Update()
     {
-        float move = Input.GetAxis("Horizontal"); // Get left/right key input
-        transform.position += new Vector3(move * speed * Time.deltaTime, 0, 0);
+        if (timer < spawnRate)
+        {
+            timer = timer + Time.deltaTime;
+        }
+        else
+        {
+            spawnPipe();
+            timer = 0;
+        }
+    }
+
+    void spawnPipe()
+    {
+        float lowestPoint = transform.position.y - heightOffset;
+        float highestPoint = transform.position.y + heightOffset;
+
+        Instantiate(pipe, new Vector3(transform.position.x, Random.Range(lowestPoint, highestPoint), 0), transform.rotation);
     }
 }
 
 ```
+PipeMiddleScript.cs
+```
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
 
-### Output:
-![WhatsApp Image 2025-05-20 at 21 15 36_54544c74](https://github.com/user-attachments/assets/f0ae77b1-f643-41ef-a604-3b00b31f9b10)
+public class PipeMiddleScript : MonoBehaviour
+{
+    public LogicScript logic;
 
-![WhatsApp Image 2025-05-20 at 21 16 29_6ff37835](https://github.com/user-attachments/assets/6213cc1e-28f4-49bf-a996-a848118888ce)
+    // Start is called before the first frame update
+    void Start()
+    {
+        logic = GameObject.FindGameObjectWithTag("Logic").GetComponent<LogicScript>();
+    }
 
-![WhatsApp Image 2025-05-20 at 21 17 22_b6834eb3](https://github.com/user-attachments/assets/1495f1f2-34bd-4138-9d7a-fbe287956aea)
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
+
+    private void OnTriggerEnter2D(Collider2D collision)
+    {
+        if (collision.gameObject.layer == 3)
+        {
+            logic.addScore(1);
+        }
+    }
+}
+
+```
+LogicScript.cs
+```
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.SceneManagement;
+
+public class LogicScript : MonoBehaviour
+{
+    public int playerScore;
+    public Text scoreText;
+    public GameObject gameOverScreen;
+
+    [ContextMenu("Increase Score")]
+    public void addScore(int scoreToAdd)
+    {
+        playerScore = playerScore + scoreToAdd;
+        scoreText.text = playerScore.ToString();
+    }
+
+    public void restartGame()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    public void gameOver()
+    {
+        gameOverScreen.SetActive(true);
+    }
+}
+
+```
+Output:
+<img width="1917" height="1198" alt="Screenshot 2026-12-11 183336" src="https://github.com/user-attachments/assets/c407ee9d-9d51-451c-ab71-373f7829cc56" />
+
+
+Result:
+Thus the game was developed using Unity and adopted procedural obstacle generation and physics-based game AI technology.
 
 
 
-### Result:
-Thus the game Escape from the Falling Object Game was developed using Unity.
+
